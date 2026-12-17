@@ -1,0 +1,5 @@
+Third-Party Specification Notice
+
+The behavioral test cases and resolution procedure implemented in this repository
+follow the Promises/A+ Specification (https://promisesaplus.com/), which is
+dedicated to the public domain under CC0 1.0 Universal (CC0-1.0).

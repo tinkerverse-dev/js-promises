@@ -1,0 +1,21 @@
+{
+  "name": "js-promises",
+  "version": "1.0.0",
+  "description": "Promises/A+ specification state machine and combinator suite in JavaScript ESM",
+  "type": "module",
+  "main": "src/promise.js",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "promises",
+    "promises-aplus",
+    "async",
+    "state-machine"
+  ],
+  "author": "Valentinus Marvel",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
