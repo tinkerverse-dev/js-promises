@@ -250,3 +250,34 @@ test("deep multi-tier recursive promise unwrapping in constructor resolve", asyn
   assert.equal(val, "deep-leaf-value");
 });
 
+
+test("constructor throws TypeError on non-function executor and locks first resolve(pendingPromise)", async () => {
+  assert.throws(() => new MyPromise(123), TypeError);
+
+  const delayed = new MyPromise((res) => setTimeout(() => res("from-pending"), 15));
+  const locked = new MyPromise((resolve, reject) => {
+    resolve(delayed);
+    resolve("ignored-second");
+    reject(new Error("ignored-reject"));
+  });
+  assert.equal(await locked, "from-pending");
+});
+
+test("MyPromise.resolve assimilates foreign thenables and finally(nonFn) passes through", async () => {
+  const foreign = {
+    then(onFulfilled) {
+      onFulfilled(99);
+    },
+  };
+  assert.equal(await MyPromise.resolve(foreign), 99);
+  assert.equal(await MyPromise.resolve(7).finally(null), 7);
+
+  let selfRef;
+  const cyclic = new MyPromise((resolve) => {
+    queueMicrotask(() => resolve(selfRef));
+  });
+  selfRef = cyclic;
+  await assert.rejects(async () => {
+    await cyclic;
+  }, TypeError);
+});

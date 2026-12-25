@@ -50,7 +50,6 @@ function resolvePromise(promise2, x, resolve, reject) {
         then.call(
           x,
           (y) => {
-            // Rule 2.3.3.3.3: If both resolvePromise and rejectPromise are called, first takes precedence
             if (called) return;
             called = true;
             resolvePromise(promise2, y, resolve, reject);
@@ -85,6 +84,10 @@ export class MyPromise {
   }
 
   constructor(executor) {
+    if (typeof executor !== "function") {
+      throw new TypeError(`Promise resolver ${executor} is not a function`);
+    }
+
     this.state = PENDING;
     this.value = undefined;
     this.reason = undefined;
@@ -92,22 +95,27 @@ export class MyPromise {
     this.onFulfilledCallbacks = [];
     this.onRejectedCallbacks = [];
 
-    const resolve = (value) => {
+    let settled = false;
+
+    const fulfill = (value) => {
       if (this.state === PENDING) {
-        if (value instanceof MyPromise) {
-          return value.then(resolve, reject);
-        }
         this.state = FULFILLED;
         this.value = value;
-        this.onFulfilledCallbacks.forEach((cb) => cb());
+        const callbacks = this.onFulfilledCallbacks;
+        this.onFulfilledCallbacks = [];
+        this.onRejectedCallbacks = [];
+        callbacks.forEach((cb) => cb());
       }
     };
 
-    const reject = (reason) => {
+    const fail = (reason) => {
       if (this.state === PENDING) {
         this.state = REJECTED;
         this.reason = reason;
-        this.onRejectedCallbacks.forEach((cb) => cb());
+        const callbacks = this.onRejectedCallbacks;
+        this.onFulfilledCallbacks = [];
+        this.onRejectedCallbacks = [];
+        callbacks.forEach((cb) => cb());
 
         runAsync(() => {
           if (!this.hasRejectionHandler && typeof MyPromise.onUnhandledRejection === "function") {
@@ -115,6 +123,18 @@ export class MyPromise {
           }
         });
       }
+    };
+
+    const resolve = (value) => {
+      if (settled) return;
+      settled = true;
+      resolvePromise(this, value, fulfill, fail);
+    };
+
+    const reject = (reason) => {
+      if (settled) return;
+      settled = true;
+      fail(reason);
     };
 
     try {
@@ -132,7 +152,6 @@ export class MyPromise {
       this.hasRejectionHandler = true;
     }
 
-    // Rule 2.2.1: If onFulfilled/onRejected is not a function, provide default passthrough
     const realOnFulfilled = typeof onFulfilled === "function" ? onFulfilled : (v) => v;
     const realOnRejected =
       typeof onRejected === "function"
@@ -199,6 +218,9 @@ export class MyPromise {
    * Finally callback invoked when promise settles.
    */
   finally(callback) {
+    if (typeof callback !== "function") {
+      return this.then(callback, callback);
+    }
     return this.then(
       (value) => MyPromise.resolve(callback()).then(() => value),
       (reason) =>
@@ -207,8 +229,6 @@ export class MyPromise {
         })
     );
   }
-
-  // Static Combinators & Utilities
 
   static resolve(value) {
     if (value instanceof MyPromise) {
@@ -325,4 +345,3 @@ export class MyPromise {
 }
 
 export default MyPromise;
-

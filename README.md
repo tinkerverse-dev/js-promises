@@ -1,27 +1,69 @@
 # js-promises
 
-A Promises/A+ specification implementation built from scratch in pure ES modules with zero runtime dependencies.
+A Promises/A+ specification implementation built from scratch in pure JavaScript ES modules with zero runtime dependencies.
 
-Each promise manages explicit `pending`, `fulfilled`, and `rejected` transitions, microtask continuation scheduling via `queueMicrotask`, the recursive Promise Resolution Procedure (`[[Resolve]](promise, x)`), custom iterable support for `all`/`race`/`allSettled`/`any`, and unhandled rejection tracking hooks.
+Each `MyPromise` instance manages immutable `pending` -> `fulfilled` / `rejected` state transitions with single-resolution locking, asynchronous microtask scheduling via `queueMicrotask`, the recursive Promise Resolution Procedure (`[[Resolve]](promise, x)`) for both constructor resolution and `.then()` chaining, foreign thenable assimilation, iterable combinators (`all`, `race`, `allSettled`, `any`), and unhandled rejection hooks.
 
 ## Architecture
 
 ```text
+new MyPromise((resolve, reject) => ...)
+   |   [locks first settlement; rejects non-function executor with TypeError]
+   v
+[[Resolve]](promise, x)  (Promises/A+ Rule 2.3)
+   |-- promise === x      --> reject(TypeError cycle)
+   |-- x is MyPromise     --> adopt state recursively
+   |-- x is thenable      --> single-call guard + x.then.call(x, ...)
+   `-- primitive / plain  --> fulfill(x)
+   |
+   v
+queueMicrotask()  --> .then() / .catch() / .finally() chaining
+   `--> Combinators: MyPromise.all / race / allSettled / any (any iterable)
+```
+
+```text
 src/
-`-- promise.js             # CustomPromise class, resolution procedure, and combinators
+`-- promise.js             # MyPromise class, [[Resolve]] procedure, microtask runner, combinators
 tests/
-`-- promise_aplus.test.js  # 17 unit tests covering assimilation, cycles, Sets, and errors
+`-- promise_aplus.test.js  # 19 tests covering microtasks, assimilation, cycles, locks, Sets, errors
+NOTICE                     # CC0-1.0 attribution for the Promises/A+ Specification
 ```
 
 ## Quick Start
+
+Run the native Node.js test suite:
 
 ```bash
 npm test
 ```
 
-## Specification Credit and Scope
+Sample output:
 
-Behavior conforms to the core Promises/A+ state machine and 2.3 resolution rules (`NOTICE` records the CC0-1.0 specification dedication). The test runner covers 17 focused verification scenarios rather than wrapping the full 872-case official compliance harness.
+```text
+# tests 19
+# pass 19
+# fail 0
+```
+
+## Programmatic Usage
+
+```js
+import MyPromise from "./src/promise.js";
+
+const result = await MyPromise.all(
+  new Set([
+    MyPromise.resolve(10),
+    new MyPromise((resolve) => setTimeout(() => resolve(20), 5)),
+  ])
+);
+console.log(result); // [10, 20]
+```
+
+## Design Trade-Offs and Scope
+
+- **Core Promises/A+ semantics**: Implements state immutability, single-resolution locking even when resolving with a pending promise, foreign thenable assimilation in both `resolve()` and `.then()`, and cycle detection (`TypeError`).
+- **Focused verification suite**: Runs 19 targeted tests using `node:test` instead of pulling in the external 872-case `promises-aplus-tests` npm harness to maintain zero dependencies.
+- **Specification attribution**: Follows the Promises/A+ Specification (CC0-1.0); see [NOTICE](NOTICE).
 
 ## License
 
