@@ -25,7 +25,7 @@ queueMicrotask()  --> .then() / .catch() / .finally() chaining
 src/
 `-- promise.js             # MyPromise class, [[Resolve]] procedure, microtask runner, combinators
 tests/
-`-- promise_aplus.test.js  # 19 tests covering microtasks, assimilation, cycles, locks, Sets, errors
+`-- promise_aplus.test.js  # 20 tests covering microtasks, assimilation, cycles, locks, Sets, errors
 NOTICE                     # CC0-1.0 attribution for the Promises/A+ Specification
 ```
 
@@ -40,8 +40,8 @@ npm test
 Sample output:
 
 ```text
-# tests 19
-# pass 19
+# tests 20
+# pass 20
 # fail 0
 ```
 
@@ -62,7 +62,7 @@ console.log(result); // [10, 20]
 ## Design Trade-Offs and Scope
 
 - **Core Promises/A+ semantics**: Implements state immutability, single-resolution locking even when resolving with a pending promise, foreign thenable assimilation in both `resolve()` and `.then()`, and cycle detection (`TypeError`).
-- **Focused verification suite**: Runs 19 targeted tests using `node:test` instead of pulling in the external 872-case `promises-aplus-tests` npm harness to maintain zero dependencies.
+- **Focused verification suite**: Runs 20 targeted tests using `node:test` instead of pulling in the external 872-case `promises-aplus-tests` npm harness to maintain zero dependencies.
 - **Specification attribution**: Follows the Promises/A+ Specification (CC0-1.0); see [NOTICE](NOTICE).
 
 ## License

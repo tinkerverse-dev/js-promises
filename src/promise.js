@@ -165,7 +165,7 @@ export class MyPromise {
         runAsync(() => {
           try {
             const x = realOnFulfilled(this.value);
-            resolvePromise(promise2, x, resolve, reject);
+            resolve(x);
           } catch (error) {
             reject(error);
           }
@@ -174,7 +174,7 @@ export class MyPromise {
         runAsync(() => {
           try {
             const x = realOnRejected(this.reason);
-            resolvePromise(promise2, x, resolve, reject);
+            resolve(x);
           } catch (error) {
             reject(error);
           }
@@ -184,7 +184,7 @@ export class MyPromise {
           runAsync(() => {
             try {
               const x = realOnFulfilled(this.value);
-              resolvePromise(promise2, x, resolve, reject);
+              resolve(x);
             } catch (error) {
               reject(error);
             }
@@ -195,7 +195,7 @@ export class MyPromise {
           runAsync(() => {
             try {
               const x = realOnRejected(this.reason);
-              resolvePromise(promise2, x, resolve, reject);
+              resolve(x);
             } catch (error) {
               reject(error);
             }

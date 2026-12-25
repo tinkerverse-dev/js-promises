@@ -281,3 +281,48 @@ test("MyPromise.resolve assimilates foreign thenables and finally(nonFn) passes 
     await cyclic;
   }, TypeError);
 });
+
+test("Rule 2.3.3.1: .then return value accesses x.then getter at most once", async () => {
+  let nonThenableAccesses = 0;
+  const plainWithGetter = {};
+  Object.defineProperty(plainWithGetter, "then", {
+    get() {
+      nonThenableAccesses += 1;
+      if (nonThenableAccesses > 1) {
+        throw new Error("x.then accessed more than once");
+      }
+      return undefined;
+    },
+  });
+
+  // Observe directly via MyPromise.then (native await itself probes x.then on its own resolution)
+  await new Promise((done, fail) => {
+    MyPromise.resolve(1)
+      .then(() => plainWithGetter)
+      .then((val) => {
+        try {
+          assert.equal(val, plainWithGetter);
+          assert.equal(nonThenableAccesses, 1);
+          done();
+        } catch (err) {
+          fail(err);
+        }
+      }, fail);
+  });
+
+  let thenableAccesses = 0;
+  const foreignThenable = {};
+  Object.defineProperty(foreignThenable, "then", {
+    get() {
+      thenableAccesses += 1;
+      if (thenableAccesses > 1) {
+        throw new Error("thenable.then accessed more than once");
+      }
+      return (onFulfilled) => onFulfilled("once-only");
+    },
+  });
+
+  const resolvedForeign = await MyPromise.resolve(2).then(() => foreignThenable);
+  assert.equal(resolvedForeign, "once-only");
+  assert.equal(thenableAccesses, 1);
+});
