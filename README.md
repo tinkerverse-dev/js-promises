@@ -1,5 +1,8 @@
 # js-promises
 
+[![CI](https://github.com/tinkerverse-dev/js-promises/actions/workflows/ci.yml/badge.svg)](https://github.com/tinkerverse-dev/js-promises/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A Promises/A+ specification implementation built from scratch in pure JavaScript ES modules with zero runtime dependencies.
 
 Each `MyPromise` instance manages immutable `pending` -> `fulfilled` / `rejected` state transitions with single-resolution locking, asynchronous microtask scheduling via `queueMicrotask`, the recursive Promise Resolution Procedure (`[[Resolve]](promise, x)`) for both constructor resolution and `.then()` chaining, foreign thenable assimilation, iterable combinators (`all`, `race`, `allSettled`, `any`), and unhandled rejection hooks.
